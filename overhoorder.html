@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WORD-LEVELER PRO | Gaming Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0b10;
+            --panel-bg: #161925;
+            --roblox-blue: #00a2ff;
+            --neon-green: #00ff88;
+            --neon-red: #ff4444;
+            --text-main: #ffffff;
+            --border-radius: 12px;
+        }
+
+        * { box-sizing: border-box; transition: all 0.2s ease; }
+        body { background-color: var(--bg-dark); color: var(--text-main); font-family: 'Rajdhani', sans-serif; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+
+        .container { width: 95%; max-width: 750px; background: var(--panel-bg); padding: 25px; border-radius: var(--border-radius); border: 2px solid var(--roblox-blue); box-shadow: 0 0 30px rgba(0, 162, 255, 0.2); text-align: center; margin: 20px 0; }
+        h1 { font-family: 'Orbitron', sans-serif; color: var(--roblox-blue); text-transform: uppercase; margin-bottom: 20px; }
+
+        .screen { display: none; }
+        .active { display: block; animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        button { background: #252a3d; border: 2px solid var(--roblox-blue); color: white; padding: 12px; border-radius: 8px; cursor: pointer; font-family: 'Orbitron', sans-serif; font-size: 0.85rem; margin: 5px; }
+        button:hover:not(:disabled) { background: var(--roblox-blue); box-shadow: 0 0 15px var(--roblox-blue); color: #000; }
+        button:disabled { opacity: 0.2; cursor: not-allowed; }
+        .btn-danger { border-color: var(--neon-red); color: var(--neon-red); }
+
+        textarea { width: 100%; background: #000; border: 1px solid #444; border-radius: 8px; color: var(--neon-green); padding: 12px; font-family: 'Rajdhani', sans-serif; font-size: 1.1rem; margin: 10px 0; }
+        
+        #page-selector { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; background: #000; padding: 15px; border-radius: 8px; max-height: 120px; overflow-y: auto; border: 1px solid #333; margin: 10px 0; }
+        .page-chip { background: #252a3d; padding: 5px; border-radius: 4px; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 5px; }
+
+        .word-display { font-size: 2.8rem; margin: 20px 0; color: var(--roblox-blue); font-weight: bold; text-shadow: 0 0 15px rgba(0,162,255,0.4); }
+        .feedback { min-height: 45px; font-weight: bold; font-size: 1.4rem; margin: 10px 0; }
+        .correct { color: var(--neon-green); }
+        .wrong { color: var(--neon-red); }
+
+        .results-list { text-align: left; margin-top: 20px; max-height: 400px; overflow-y: auto; background: #000; border-radius: 8px; padding: 10px; }
+        .result-item { padding: 10px; border-bottom: 1px solid #222; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; font-size: 0.9rem; }
+        .result-item.is-correct { border-left: 4px solid var(--neon-green); background: rgba(0, 255, 136, 0.05); }
+        .result-item.is-wrong { border-left: 4px solid var(--neon-red); background: rgba(255, 68, 68, 0.05); }
+        .header-row { font-weight: bold; color: var(--roblox-blue); border-bottom: 2px solid var(--roblox-blue); padding-bottom: 5px; margin-bottom: 5px; }
+
+        .history-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.85rem; }
+        .history-table td { padding: 8px; border-bottom: 1px solid #333; }
+
+        .nav-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #333; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="nav-bar">
+        <div><span id="module-display" style="color:var(--roblox-blue); font-weight:bold; font-family:'Orbitron';">DATABASE</span></div>
+        <button id="btn-stop" style="display:none;" class="btn-danger" onclick="finishTest()">STOP QUEST</button>
+    </div>
+
+    <div id="screen-main" class="screen active">
+        <h1>GAME MENU</h1>
+        <div style="display:grid; grid-template-columns: 1fr; gap: 15px; margin-top: 20px;">
+            <button id="btn-continue" style="font-size: 1.2rem; background: var(--neon-green); color: #000;" onclick="goToSettings()">▶ START TRAINING</button>
+            <button style="border-color: var(--neon-green); color: var(--neon-green);" onclick="showResultsScreen()">📊 LAATSTE RESULTATEN</button>
+            <button onclick="showScreen('start')">📂 NIEUWE DATA / TAAL</button>
+            <button class="btn-danger" onclick="clearData()">🗑 WIS DATABASE</button>
+        </div>
+    </div>
+
+    <div id="screen-start" class="screen">
+        <h1>SELECT LANGUAGE</h1>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <button onclick="selectModule('Engels')">🇬🇧 ENGELS</button>
+            <button onclick="selectModule('Frans')">🇫🇷 FRANS</button>
+        </div>
+        <button style="width:100%; margin-top:15px;" onclick="showScreen('main')">TERUG</button>
+    </div>
+
+    <div id="screen-input" class="screen">
+        <h3>EXCEL IMPORT (3 KOLOMMEN)</h3>
+        <p style="color: #888; font-size: 0.9rem;">Plak: [Vreemd] [NL] [Pagina]</p>
+        <textarea id="word-input" rows="10" placeholder="apple	appel	1"></textarea>
+        <button style="width:100%; background: var(--roblox-blue);" onclick="processInput()">OPSLAAN & VERDER</button>
+    </div>
+
+    <div id="screen-settings" class="screen">
+        <h3>MISSION CONFIG</h3>
+        <div style="text-align:left;">
+            <label style="color:var(--roblox-blue); font-weight:bold;">1. SELECTEER PAGINA'S:</label>
+            <div id="page-selector"></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top:10px;">
+            <div style="text-align:left;">
+                <label style="color:var(--roblox-blue); font-weight:bold;">2. RICHTING:</label>
+                <select id="setting-direction" style="width:100%; padding:10px; background:#000; color:white; border:1px solid #444; margin-top:5px;">
+                    <option value="toNL">Vreemd -> NL</option>
+                    <option value="toForeign">NL -> Vreemd</option>
+                    <option value="mix">Mix Mode</option>
+                </select>
+            </div>
+            <div style="text-align:left;">
+                <label style="color:var(--roblox-blue); font-weight:bold;">3. MODUS:</label>
+                <div style="display:flex; flex-direction:column; gap:5px; margin-top:5px;">
+                    <button id="btn-mode-all" onclick="setMode('all')">ALLES</button>
+                    <button id="btn-mode-fouten" onclick="setMode('fouten')">FOUTEN</button>
+                    <button id="btn-mode-hard" onclick="setMode('hard')">MOEILIJK</button>
+                </div>
+            </div>
+        </div>
+        <button style="width:100%; margin-top:20px; background:var(--neon-green); color:#000; font-size:1.2rem;" onclick="startTest()">LAUNCH BATTLE</button>
+    </div>
+
+    <div id="screen-test" class="screen">
+        <div id="progress-text" style="color: #666;"></div>
+        <div class="word-display" id="display-word"></div>
+        <input type="text" id="answer-input" placeholder="Antwoord..." autocomplete="off">
+        <div style="margin: 15px 0;">
+            <label style="cursor:pointer; color: var(--neon-red);">
+                <input type="checkbox" id="mark-hard"> MARK AS HARD 🔥
+            </label>
+        </div>
+        <div id="feedback-area" class="feedback"></div>
+        <button id="next-btn" style="width:100%; display:none;" onclick="nextQuestion()">VOLGENDE</button>
+    </div>
+
+    <div id="screen-results" class="screen">
+        <h1 id="final-score" style="font-size: 3.5rem; margin:0;">STATS</h1>
+        <p id="result-rank" style="color:var(--neon-green); font-weight:bold; margin-bottom:20px;"></p>
+        
+        <div style="display:flex; gap:10px;">
+             <button style="flex:1;" onclick="showScreen('main')">HOOFDMENU</button>
+             <button id="btn-restart-quick" style="flex:1; background:var(--roblox-blue); color:#000;" onclick="goToSettings()">OPNIEUW</button>
+        </div>
+
+        <div id="session-log-container">
+            <h3 style="text-align:left; color:var(--roblox-blue); margin-top:30px; font-family:'Orbitron';">LAST BATTLE LOG</h3>
+            <div class="results-list">
+                <div class="result-item header-row"><span>Vraag</span><span>Jouw antwoord</span><span>Correct</span></div>
+                <div id="detailed-results-body"></div>
+            </div>
+        </div>
+
+        <h3 style="text-align:left; color:var(--roblox-blue); margin-top:30px; font-family:'Orbitron';">HISTORY LOG</h3>
+        <table class="history-table" style="width:100%; text-align:left;"><tbody id="history-body"></tbody></table>
+    </div>
+</div>
+
+<script>
+    let currentModule = localStorage.getItem('last_module') || 'Engels';
+    let masterData = JSON.parse(localStorage.getItem('data_' + currentModule) || '[]');
+    let testQueue = [];
+    let sessionLog = [];
+    let currentIndex = 0;
+    let score = 0;
+    let activeMode = 'all';
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-' + id).classList.add('active');
+        document.getElementById('btn-stop').style.display = (id === 'test') ? 'block' : 'none';
+        updateStats();
+    }
+
+    function updateStats() {
+        document.getElementById('module-display').innerText = currentModule.toUpperCase();
+        document.getElementById('btn-continue').disabled = masterData.length === 0;
+    }
+
+    function selectModule(m) {
+        currentModule = m;
+        localStorage.setItem('last_module', m);
+        masterData = JSON.parse(localStorage.getItem('data_' + currentModule) || '[]');
+        showScreen('input');
+    }
+
+    function processInput() {
+        const lines = document.getElementById('word-input').value.trim().split('\n');
+        let newData = [];
+        lines.forEach(line => {
+            const cols = line.split(/\t/);
+            if(cols.length >= 2) {
+                newData.push({ foreign: cols[0].trim(), nl: cols[1].trim(), page: (cols[2] || "1").trim() });
+            }
+        });
+        if(newData.length > 0) {
+            masterData = newData;
+            localStorage.setItem('data_' + currentModule, JSON.stringify(masterData));
+            goToSettings();
+        }
+    }
+
+    function goToSettings() {
+        if(masterData.length === 0) return showScreen('start');
+        showScreen('settings');
+        const pages = [...new Set(masterData.map(d => d.page))].sort((a,b) => a-b);
+        document.getElementById('page-selector').innerHTML = pages.map(p => `
+            <div class="page-chip"><input type="checkbox" class="page-check" value="${p}" checked> P${p}</div>
+        `).join('');
+        const hardList = JSON.parse(localStorage.getItem('hard_' + currentModule) || '[]');
+        const faultList = JSON.parse(localStorage.getItem('faults_' + currentModule) || '[]');
+        document.getElementById('btn-mode-hard').disabled = hardList.length === 0;
+        document.getElementById('btn-mode-fouten').disabled = faultList.length === 0;
+        setMode('all');
+    }
+
+    function setMode(m) {
+        activeMode = m;
+        ['all', 'fouten', 'hard'].forEach(id => {
+            document.getElementById('btn-mode-' + id).style.borderColor = (id === m) ? 'var(--neon-green)' : 'var(--roblox-blue)';
+        });
+    }
+
+    function clearData() {
+        if(confirm("Alle woorden wissen?")) {
+            masterData = [];
+            localStorage.removeItem('data_' + currentModule);
+            updateStats();
+            showScreen('main');
+        }
+    }
+
+    function showResultsScreen() {
+        showScreen('results');
+        renderHistory();
+        // Verberg de battle log als er nog geen sessie is geweest
+        document.getElementById('session-log-container').style.display = sessionLog.length > 0 ? 'block' : 'none';
+        document.getElementById('final-score').innerText = sessionLog.length > 0 ? document.getElementById('final-score').innerText : "STATS";
+    }
+
+    function startTest() {
+        const selectedPages = Array.from(document.querySelectorAll('.page-check:checked')).map(c => c.value);
+        let pool = masterData.filter(d => selectedPages.includes(d.page));
+        if(activeMode === 'hard') {
+            const hardOnes = JSON.parse(localStorage.getItem('hard_' + currentModule) || '[]');
+            pool = pool.filter(d => hardOnes.includes(d.foreign));
+        } else if(activeMode === 'fouten') {
+            const faults = JSON.parse(localStorage.getItem('faults_' + currentModule) || '[]');
+            pool = pool.filter(d => faults.includes(d.foreign));
+        }
+        if(pool.length === 0) return alert("Geen woorden geselecteerd!");
+
+        const dir = document.getElementById('setting-direction').value;
+        testQueue = pool.map(item => {
+            let q, a;
+            if(dir === 'toNL') { q = item.foreign; a = item.nl; }
+            else if(dir === 'toForeign') { q = item.nl; a = item.foreign; }
+            else { const flip = Math.random() > 0.5; q = flip ? item.foreign : item.nl; a = flip ? item.nl : item.foreign; }
+            return { q, a, orig: item.foreign };
+        }).sort(() => Math.random() - 0.5);
+
+        currentIndex = 0; score = 0; sessionLog = [];
+        showScreen('test');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const item = testQueue[currentIndex];
+        document.getElementById('progress-text').innerText = `STEP: ${currentIndex + 1} / ${testQueue.length}`;
+        document.getElementById('display-word').innerText = item.q;
+        document.getElementById('answer-input').value = '';
+        document.getElementById('answer-input').disabled = false;
+        document.getElementById('feedback-area').innerText = '';
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('mark-hard').checked = false;
+        document.getElementById('answer-input').focus();
+    }
+
+    function checkAnswer() {
+        const userAns = document.getElementById('answer-input').value.trim();
+        const item = testQueue[currentIndex];
+        const norm = (t) => t.toLowerCase().replace(/'/g, "'").replace(/\bit is\b/g, "it's").replace(/\bi am\b/g, "i'm").trim();
+        const isCorrect = norm(userAns) === norm(item.a);
+
+        sessionLog.push({ question: item.q, user: userAns || "(leeg)", correct: item.a, ok: isCorrect });
+
+        document.getElementById('answer-input').disabled = true;
+        if(isCorrect) {
+            score++;
+            document.getElementById('feedback-area').innerHTML = `<span class="correct">GG! PERFECT</span>`;
+        } else {
+            document.getElementById('feedback-area').innerHTML = `<span class="wrong">NOOB! IS: ${item.a}</span>`;
+            let faults = JSON.parse(localStorage.getItem('faults_' + currentModule) || '[]');
+            if(!faults.includes(item.orig)) faults.push(item.orig);
+            localStorage.setItem('faults_' + currentModule, JSON.stringify(faults));
+        }
+        if(document.getElementById('mark-hard').checked) {
+            let hard = JSON.parse(localStorage.getItem('hard_' + currentModule) || '[]');
+            if(!hard.includes(item.orig)) hard.push(item.orig);
+            localStorage.setItem('hard_' + currentModule, JSON.stringify(hard));
+        }
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        currentIndex++;
+        if(currentIndex < testQueue.length) renderQuestion(); else finishTest();
+    }
+
+    function finishTest() {
+        showResultsScreen();
+        document.getElementById('final-score').innerText = `${score} / ${testQueue.length}`;
+        const ratio = score / testQueue.length;
+        let rank = "RECRUIT";
+        if(ratio === 1) rank = "ELITE SOLDIER (100%)";
+        else if(ratio >= 0.8) rank = "PRO GAMER";
+        else if(ratio >= 0.5) rank = "SURVIVOR";
+        document.getElementById('result-rank').innerText = "RANK: " + rank;
+
+        document.getElementById('detailed-results-body').innerHTML = sessionLog.map(log => `
+            <div class="result-item ${log.ok ? 'is-correct' : 'is-wrong'}">
+                <span style="font-weight:bold;">${log.question}</span>
+                <span style="color: ${log.ok ? 'var(--neon-green)' : 'var(--neon-red)'}">${log.user}</span>
+                <span style="color: var(--neon-green); opacity: 0.8;">${log.correct}</span>
+            </div>
+        `).join('');
+
+        const hist = JSON.parse(localStorage.getItem('hist') || '[]');
+        hist.unshift({ time: new Date().toLocaleString(), mod: currentModule, score: `${score}/${testQueue.length}` });
+        localStorage.setItem('hist', JSON.stringify(hist.slice(0, 10)));
+        renderHistory();
+    }
+
+    function renderHistory() {
+        const hist = JSON.parse(localStorage.getItem('hist') || '[]');
+        document.getElementById('history-body').innerHTML = hist.map(h => `
+            <tr><td>${h.time}</td><td style="color:var(--roblox-blue)">${h.mod}</td><td><b>${h.score}</b></td></tr>
+        `).join('');
+    }
+
+    document.getElementById('answer-input').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            if(document.getElementById('next-btn').style.display === 'none') checkAnswer(); else nextQuestion();
+        }
+    });
+
+    updateStats();
+</script>
+</body>
+</html>
